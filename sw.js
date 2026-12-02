@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mhd-do-skoly-v1';
+const CACHE_NAME = 'mhd-do-skoly-v2';
 const ASSETS = [
   './',
   './index.html',
