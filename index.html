@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E66F5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Do školy" />
+  <title>MHD Do školy – Čimický háj ↔ Odra</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Horní lišta s aktuálním časem v telefonu -->
+    <header class="top-bar">
+      <div class="clock-group">
+        <div id="live-clock" class="live-clock" aria-live="off">--:--:--</div>
+        <div id="date-label" class="date-label">Načítám datum…</div>
+      </div>
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="Nastavení živých dat" title="Nastavení (PID API klíč)">
+        ⚙️
+      </button>
+    </header>
+
+    <!-- GPS stav -->
+    <div id="gps-pill" class="gps-pill" data-status="locating">
+      <span class="gps-icon" aria-hidden="true">📍</span>
+      <span id="gps-text" class="gps-text">Zjišťuji polohu…</span>
+      <button id="gps-refresh-btn" class="gps-refresh-btn" type="button" title="Znovu určit směr podle GPS">
+        Podle GPS
+      </button>
+    </div>
+
+    <!-- Velký přepínač směru -->
+    <nav class="direction-switch" aria-label="Výběr směru cesty">
+      <button id="btn-to-school" class="dir-btn active" type="button" aria-pressed="true">
+        <span class="dir-emoji" aria-hidden="true">🎒</span>
+        <span class="dir-labels">
+          <strong>Do školy</strong>
+          <small>Čimický háj → Odra</small>
+        </span>
+      </button>
+      <button id="btn-to-home" class="dir-btn" type="button" aria-pressed="false">
+        <span class="dir-emoji" aria-hidden="true">🏠</span>
+        <span class="dir-labels">
+          <strong>Domů</strong>
+          <small>Odra → Čimický háj</small>
+        </span>
+      </button>
+    </nav>
+
+    <!-- Informace o zvolené trase a zdroji dat -->
+    <div class="route-meta-bar">
+      <div id="route-summary" class="route-summary"></div>
+      <span id="data-source-badge" class="source-badge offline">Jízdní řád</span>
+    </div>
+
+    <!-- Hlavní karta – nejbližší autobus -->
+    <main>
+      <section id="hero-card" class="hero-card" aria-live="polite">
+        <div class="loading-text">Načítám spoje…</div>
+      </section>
+
+      <!-- Další nejbližší spoje -->
+      <section class="upcoming-section">
+        <div class="section-header">
+          <h2>Další spoje</h2>
+          <button id="refresh-btn" class="text-btn" type="button">↻ Obnovit</button>
+        </div>
+        <ul id="departures-list" class="departures-list"></ul>
+      </section>
+    </main>
+
+    <!-- Patička -->
+    <footer class="app-footer">
+      <span id="last-updated" class="last-updated">Aktualizováno…</span>
+      <a id="external-pid-link" class="external-link" href="https://idos.cz/pid/spojeni/" target="_blank" rel="noopener noreferrer">
+        Otevřít v IDOS ↗
+      </a>
+    </footer>
+  </div>
+
+  <!-- Modální okno pro zadání bezplatného PID Golemio API klíče -->
+  <div id="settings-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-header">
+        <h2 id="settings-title">Živé odjezdy z PID (Golemio)</h2>
+        <button id="settings-close" class="icon-btn small" type="button" aria-label="Zavřít">✕</button>
+      </div>
+      <p class="modal-desc">
+        Aby aplikace ukazovala <strong>skutečná zpoždění a živé odjezdy autobusů 177, 200 a 905</strong>, vlož sem bezplatný API klíč z oficiální pražské platformy Golemio. Bez klíče funguje záložní jízdní řád.
+      </p>
+      <ol class="modal-steps">
+        <li>Otevři <a href="https://api.golemio.cz/api-keys/" target="_blank" rel="noopener noreferrer">api.golemio.cz/api-keys</a></li>
+        <li>Přihlas se (zdarma) a vytvoř nový API klíč.</li>
+        <li>Zkopíruj ho níže a klikni na <strong>Uložit</strong>.</li>
+      </ol>
+      <label class="input-label" for="api-key-input">Golemio API klíč (X-Access-Token)</label>
+      <input
+        id="api-key-input"
+        class="text-input"
+        type="password"
+        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+        autocomplete="off"
+      />
+      <div id="settings-feedback" class="settings-feedback" aria-live="polite"></div>
+      <div class="modal-actions">
+        <button id="clear-api-key-btn" class="btn-secondary" type="button">Smazat klíč</button>
+        <button id="save-settings-btn" class="btn-primary" type="button">Uložit</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
