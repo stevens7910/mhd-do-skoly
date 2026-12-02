@@ -1,4 +1,4 @@
-import { STOPS, ROUTES, normalizeText, getFallbackDepartures } from './schedule.js';
+import { STOPS, ROUTES, normalizeText, getFallbackDepartures } from './schedule.js?v=3';
 
 const STORAGE_KEY_API = 'mhd_do_skoly_golemio_api_key';
 const GOLEMIO_ENDPOINT = 'https://api.golemio.cz/v2/pid/departureboards';
