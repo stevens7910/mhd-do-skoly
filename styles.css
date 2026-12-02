@@ -1,0 +1,647 @@
+:root {
+  --bg: #F3F6FC;
+  --surface: #FFFFFF;
+  --surface-soft: #EEF2FA;
+  --text: #0F172A;
+  --text-muted: #526077;
+  --primary: #1E66F5;
+  --primary-dark: #154EC4;
+  --primary-soft: #E8F0FE;
+  --night: #1E293B;
+  --success-bg: #DCFCE7;
+  --success-text: #166534;
+  --warn-bg: #FEF3C7;
+  --warn-text: #92400E;
+  --danger-bg: #FEE2E2;
+  --danger-text: #B91C1C;
+  --border: #E2E8F0;
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.4;
+}
+
+.app-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Horní lišta */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.clock-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.live-clock {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.date-label {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
+}
+
+.icon-btn.small {
+  width: 36px;
+  height: 36px;
+  font-size: 1rem;
+}
+
+/* GPS lišta */
+.gps-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 9px 12px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.gps-pill[data-status="ready"] {
+  background: #EFF6FF;
+  border-color: #BFDBFE;
+  color: #1E40AF;
+}
+
+.gps-text {
+  flex: 1;
+  font-weight: 500;
+}
+
+.gps-refresh-btn {
+  border: none;
+  background: rgba(30, 102, 245, 0.12);
+  color: var(--primary-dark);
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gps-refresh-btn:active {
+  transform: scale(0.96);
+}
+
+/* Přepínač směru */
+.direction-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: var(--surface-soft);
+  padding: 6px;
+  border-radius: 18px;
+}
+
+.dir-btn {
+  border: none;
+  background: transparent;
+  border-radius: 14px;
+  padding: 12px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--text-muted);
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dir-btn.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.dir-emoji {
+  font-size: 1.5rem;
+}
+
+.dir-labels {
+  display: flex;
+  flex-direction: column;
+}
+
+.dir-labels strong {
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+.dir-labels small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Popis trasy + odznak zdroje */
+.route-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.route-summary {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.route-arrow {
+  color: var(--primary);
+}
+
+.route-duration {
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.source-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+
+.source-badge.live {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.source-badge.offline {
+  background: var(--surface-soft);
+  color: var(--text-muted);
+}
+
+.source-badge.warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+/* Hlavní karta (Nejbližší spoj) */
+.hero-card {
+  background: linear-gradient(145deg, #2563EB 0%, #1D4ED8 100%);
+  color: #FFFFFF;
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: 0 14px 32px rgba(30, 102, 245, 0.28);
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.hero-label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+.hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.line-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.line-badge.night {
+  background: var(--night);
+}
+
+.line-badge.hero-line {
+  background: #FFFFFF;
+  color: var(--primary-dark);
+  min-width: 78px;
+  height: 54px;
+  font-size: 1.7rem;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.line-badge.hero-line.night {
+  background: #0F172A;
+  color: #F8FAFC;
+}
+
+.hero-countdown {
+  font-size: 2.35rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  line-height: 1.05;
+}
+
+.hero-countdown.urgent {
+  color: #FDE047;
+}
+
+.hero-times {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.time-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.time-caption {
+  font-size: 0.76rem;
+  opacity: 0.85;
+}
+
+.time-value {
+  font-size: 1.45rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-divider {
+  font-size: 1.25rem;
+  opacity: 0.8;
+}
+
+.hero-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  opacity: 0.92;
+}
+
+.meta-icons {
+  display: flex;
+  gap: 6px;
+  font-size: 1rem;
+}
+
+.inline-error {
+  margin-top: 10px;
+  background: rgba(254, 226, 226, 0.92);
+  color: #991B1B;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+/* Odznaky zpoždění */
+.delay-badge {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.delay-badge.ontime {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.delay-badge.slight {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.delay-badge.late {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+/* Seznam dalších spojů */
+.upcoming-section {
+  margin-top: 16px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+
+.section-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.text-btn {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.departures-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.departure-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.row-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-times {
+  font-size: 1.08rem;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.row-arrow {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.row-headsign {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.row-right {
+  flex-shrink: 0;
+}
+
+.row-mins {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Prázdný stav / načítání */
+.loading-text, .empty-state {
+  text-align: center;
+  padding: 18px 8px;
+}
+
+.empty-emoji {
+  font-size: 2.2rem;
+  margin-bottom: 6px;
+}
+
+.empty-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.empty-sub {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  opacity: 0.85;
+}
+
+/* Patička */
+.app-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.external-link {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Modální okno nastavení */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.52);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.modal-desc {
+  margin: 0 0 10px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.modal-steps {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  font-size: 0.86rem;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.modal-steps a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.input-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.text-input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.text-input:focus {
+  border-color: var(--primary);
+}
+
+.settings-feedback {
+  min-height: 20px;
+  margin-top: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--primary-dark);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.btn-primary, .btn-secondary {
+  border: none;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.btn-secondary {
+  background: var(--surface-soft);
+  color: var(--text);
+}
