@@ -7,32 +7,22 @@ const REFRESH_INTERVAL_MS = 30000;
 const state = {
   routeKey: getTimeBasedRoute(),
   manualOverride: false,
-  gpsStatus: 'locating', // 'locating' | 'ready' | 'denied' | 'unsupported'
-  gpsDistanceText: 'Zjišťuji polohu…',
-  closerStopId: null,
+  gpsText: '📍 Zjišťuji polohu…',
   apiKey: localStorage.getItem(STORAGE_KEY_API) || '',
   departures: [],
   dataSource: 'fallback', // 'live' | 'fallback' | 'error'
   errorMessage: '',
-  lastUpdated: null,
-  isLoading: false,
 };
 
-// DOM prvky
 const el = {
   clock: document.getElementById('live-clock'),
-  dateLabel: document.getElementById('date-label'),
-  gpsPill: document.getElementById('gps-pill'),
   gpsText: document.getElementById('gps-text'),
   gpsRefreshBtn: document.getElementById('gps-refresh-btn'),
   btnToSchool: document.getElementById('btn-to-school'),
   btnToHome: document.getElementById('btn-to-home'),
-  routeSummary: document.getElementById('route-summary'),
-  dataSourceBadge: document.getElementById('data-source-badge'),
   heroSection: document.getElementById('hero-card'),
   listContainer: document.getElementById('departures-list'),
   refreshBtn: document.getElementById('refresh-btn'),
-  lastUpdated: document.getElementById('last-updated'),
   settingsBtn: document.getElementById('settings-btn'),
   settingsModal: document.getElementById('settings-modal'),
   settingsClose: document.getElementById('settings-close'),
@@ -40,11 +30,9 @@ const el = {
   saveSettingsBtn: document.getElementById('save-settings-btn'),
   clearApiKeyBtn: document.getElementById('clear-api-key-btn'),
   settingsFeedback: document.getElementById('settings-feedback'),
-  externalLink: document.getElementById('external-pid-link'),
 };
 
 function getTimeBasedRoute(now = new Date()) {
-  // Dopoledne do školy, odpoledne domů (použije se, než přijde GPS nebo bez GPS)
   return now.getHours() < 12 ? 'toSchool' : 'toHome';
 }
 
@@ -59,34 +47,14 @@ function haversineMeters(lat1, lon1, lat2, lon2) {
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
-function formatDistance(meters) {
-  if (meters < 1000) return `${meters} m`;
-  return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
-}
-
 function formatTime(date) {
   return date.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 }
 
-function formatDate(date) {
-  return date.toLocaleDateString('cs-CZ', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-}
-
 function updateClock() {
   const now = new Date();
-  el.clock.textContent = now.toLocaleTimeString('cs-CZ', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-  const dateStr = formatDate(now);
-  el.dateLabel.textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+  el.clock.textContent = formatTime(now);
 
-  // Průběžně přepočítat zbývající minuty z aktuálního času v telefonu
   if (state.departures.length > 0) {
     recalculateMinutes(now);
     renderDepartures();
@@ -101,9 +69,8 @@ function recalculateMinutes(now) {
     }))
     .filter((item) => item.departureDate.getTime() >= now.getTime() - 45000);
 
-  // Pokud při offline jízdním řádu nějaký spoj odjel, doplníme další
-  if (state.dataSource !== 'live' && fresh.length < 6) {
-    state.departures = getFallbackDepartures(state.routeKey, now, 8);
+  if (state.dataSource !== 'live' && fresh.length < 5) {
+    state.departures = getFallbackDepartures(state.routeKey, now, 6);
   } else {
     state.departures = fresh;
   }
@@ -111,14 +78,12 @@ function recalculateMinutes(now) {
 
 function detectLocation(forceAutoSelect = false) {
   if (!('geolocation' in navigator)) {
-    state.gpsStatus = 'unsupported';
-    state.gpsDistanceText = 'GPS není v prohlížeči dostupná (směr podle času)';
+    state.gpsText = '📍 Podle času';
     renderHeader();
     return;
   }
 
-  state.gpsStatus = 'locating';
-  state.gpsDistanceText = 'Zjišťuji, která zastávka je blíž…';
+  state.gpsText = '📍 Zjišťuji polohu…';
   renderHeader();
 
   navigator.geolocation.getCurrentPosition(
@@ -126,16 +91,9 @@ function detectLocation(forceAutoSelect = false) {
       const { latitude, longitude } = pos.coords;
       const distCimicky = haversineMeters(latitude, longitude, STOPS.cimickyHaj.lat, STOPS.cimickyHaj.lon);
       const distOdra = haversineMeters(latitude, longitude, STOPS.odra.lat, STOPS.odra.lon);
-
       const closerToCimicky = distCimicky <= distOdra;
-      state.closerStopId = closerToCimicky ? 'cimickyHaj' : 'odra';
-      state.gpsStatus = 'ready';
 
-      if (closerToCimicky) {
-        state.gpsDistanceText = `Blíž k Čimickému háji (${formatDistance(distCimicky)})`;
-      } else {
-        state.gpsDistanceText = `Blíž k Odře (${formatDistance(distOdra)})`;
-      }
+      state.gpsText = closerToCimicky ? '📍 Blíž k Čimickému háji' : '📍 Blíž k Odře';
 
       const suggestedRoute = closerToCimicky ? 'toSchool' : 'toHome';
       if (forceAutoSelect || !state.manualOverride) {
@@ -151,8 +109,7 @@ function detectLocation(forceAutoSelect = false) {
       }
     },
     () => {
-      state.gpsStatus = 'denied';
-      state.gpsDistanceText = 'Poloha nepovolena – směr vybrán podle času';
+      state.gpsText = '📍 Podle času';
       renderHeader();
     },
     {
@@ -171,7 +128,6 @@ async function fetchGolemioDepartures(routeKey, apiKey) {
     minutesAfter: '90',
     limit: '45',
     preferredTimezone: 'Europe/Prague',
-    airCondition: 'true',
     includeMetroTrains: 'false',
   });
 
@@ -183,10 +139,10 @@ async function fetchGolemioDepartures(routeKey, apiKey) {
   });
 
   if (response.status === 401 || response.status === 403) {
-    throw new Error('Neplatný Golemio API klíč. Zkontroluj ho v nastavení.');
+    throw new Error('Neplatný API klíč – zkontroluj ho v nastavení (⚙️).');
   }
   if (!response.ok) {
-    throw new Error(`Chyba PID API (${response.status})`);
+    throw new Error(`Chyba načítání zpoždění (${response.status})`);
   }
 
   const data = await response.json();
@@ -215,14 +171,11 @@ async function fetchGolemioDepartures(routeKey, apiKey) {
 
       return {
         line: String(dep?.route?.short_name || '?'),
-        headsign: dep?.trip?.headsign || route.to.name,
         departureDate,
         arrivalDate,
         minutesRemaining: Math.max(0, Math.round((departureDate.getTime() - now.getTime()) / 60000)),
         delayMinutes,
         delayAvailable,
-        isWheelchair: Boolean(dep?.trip?.is_wheelchair_accessible),
-        isAirConditioned: Boolean(dep?.trip?.is_air_conditioned),
         isNight: Boolean(dep?.route?.is_night) || String(dep?.route?.short_name).startsWith('9'),
         isLive: true,
       };
@@ -230,11 +183,10 @@ async function fetchGolemioDepartures(routeKey, apiKey) {
     .filter((item) => !Number.isNaN(item.departureDate.getTime()))
     .sort((a, b) => a.departureDate.getTime() - b.departureDate.getTime());
 
-  return filtered.slice(0, 8);
+  return filtered.slice(0, 6);
 }
 
 async function loadDepartures() {
-  state.isLoading = true;
   state.errorMessage = '';
   renderHeader();
 
@@ -245,79 +197,39 @@ async function loadDepartures() {
       const liveDepartures = await fetchGolemioDepartures(state.routeKey, state.apiKey);
       state.departures = liveDepartures;
       state.dataSource = 'live';
-      state.lastUpdated = now;
     } catch (err) {
-      state.errorMessage = err.message || 'Nepodařilo se načíst živá data.';
-      state.departures = getFallbackDepartures(state.routeKey, now, 8);
+      state.errorMessage = err.message || 'Nepodařilo se načíst živá zpoždění.';
+      state.departures = getFallbackDepartures(state.routeKey, now, 6);
       state.dataSource = 'error';
-      state.lastUpdated = now;
     }
   } else {
-    state.departures = getFallbackDepartures(state.routeKey, now, 8);
+    state.departures = getFallbackDepartures(state.routeKey, now, 6);
     state.dataSource = 'fallback';
-    state.lastUpdated = now;
   }
 
-  state.isLoading = false;
   renderHeader();
   renderDepartures();
 }
 
 function renderHeader() {
-  const route = ROUTES[state.routeKey];
-
-  // Přepínač směru
   el.btnToSchool.classList.toggle('active', state.routeKey === 'toSchool');
   el.btnToHome.classList.toggle('active', state.routeKey === 'toHome');
   el.btnToSchool.setAttribute('aria-pressed', String(state.routeKey === 'toSchool'));
   el.btnToHome.setAttribute('aria-pressed', String(state.routeKey === 'toHome'));
-
-  // GPS pilulka
-  el.gpsText.textContent = state.gpsDistanceText;
-  el.gpsPill.dataset.status = state.gpsStatus;
-
-  // Popis trasy
-  el.routeSummary.innerHTML = `
-    <span class="stop-name">${route.from.name}</span>
-    <span class="route-arrow" aria-hidden="true">→</span>
-    <span class="stop-name">${route.to.name}</span>
-    <span class="route-duration">(${route.travelMinutes} min jízdy)</span>
-  `;
-
-  // Stav zdroje dat
-  if (state.dataSource === 'live') {
-    el.dataSourceBadge.className = 'source-badge live';
-    el.dataSourceBadge.textContent = '● Živě z PID';
-  } else if (state.dataSource === 'error') {
-    el.dataSourceBadge.className = 'source-badge warn';
-    el.dataSourceBadge.textContent = '⚠ Záloha (chyba API)';
-  } else {
-    el.dataSourceBadge.className = 'source-badge offline';
-    el.dataSourceBadge.textContent = 'Jízdní řád (přidej API klíč pro živá data)';
-  }
-
-  // Odkaz na IDOS (PID) spojení jako rychlá záloha
-  const fromQuery = encodeURIComponent(route.from.name);
-  const toQuery = encodeURIComponent(route.to.name);
-  el.externalLink.href = `https://idos.cz/pid/spojeni/?f=${fromQuery}&t=${toQuery}`;
-
-  // Čas aktualizace
-  if (state.lastUpdated) {
-    el.lastUpdated.textContent = `Aktualizováno v ${formatTime(state.lastUpdated)}`;
-  }
+  el.gpsText.textContent = state.gpsText;
 }
 
 function renderDelayBadge(item) {
-  if (!item.isLive || !item.delayAvailable || item.delayMinutes === null) {
-    return '';
+  if (item.isLive && item.delayAvailable && item.delayMinutes !== null) {
+    if (item.delayMinutes >= 2) {
+      return `<span class="delay-badge late">+${item.delayMinutes} min zpoždění</span>`;
+    }
+    if (item.delayMinutes === 1) {
+      return `<span class="delay-badge slight">+1 min zpoždění</span>`;
+    }
+    return `<span class="delay-badge ontime">✓ Na čas</span>`;
   }
-  if (item.delayMinutes >= 2) {
-    return `<span class="delay-badge late">+${item.delayMinutes} min zpoždění</span>`;
-  }
-  if (item.delayMinutes === 1) {
-    return `<span class="delay-badge slight">+1 min</span>`;
-  }
-  return `<span class="delay-badge ontime">Na čas</span>`;
+  return `<span class="delay-badge unknown">Zpoždění: nezjištěno</span>`;
 }
 
 function formatCountdown(minutes) {
@@ -333,8 +245,7 @@ function renderDepartures() {
     el.heroSection.innerHTML = `
       <div class="empty-state">
         <div class="empty-emoji">🚌</div>
-        <p class="empty-title">V nejbližší době nic nejede</p>
-        <p class="empty-sub">Zkus aktualizovat nebo přepnout směr.</p>
+        <p class="empty-title">Teď žádný spoj nejede</p>
       </div>
     `;
     el.listContainer.innerHTML = '';
@@ -355,21 +266,14 @@ function renderDepartures() {
     </div>
     <div class="hero-times">
       <div class="time-block">
-        <span class="time-caption">Odjezd (${route.from.shortName})</span>
+        <span class="time-caption">Odjezd</span>
         <strong class="time-value">${formatTime(next.departureDate)}</strong>
       </div>
       <div class="time-divider" aria-hidden="true">➜</div>
       <div class="time-block">
-        <span class="time-caption">Příjezd (${route.to.shortName})</span>
+        <span class="time-caption">Příjezd</span>
         <strong class="time-value">${formatTime(next.arrivalDate)}</strong>
       </div>
-    </div>
-    <div class="hero-meta">
-      <span>Směr: <strong>${next.headsign}</strong></span>
-      <span class="meta-icons">
-        ${next.isWheelchair ? '<span title="Nízkopodlažní">♿</span>' : ''}
-        ${next.isAirConditioned ? '<span title="Klimatizace">❄️</span>' : ''}
-      </span>
     </div>
     ${state.errorMessage ? `<div class="inline-error">${state.errorMessage}</div>` : ''}
   `;
@@ -386,8 +290,7 @@ function renderDepartures() {
               <span class="row-arrow">→</span>
               <span>${formatTime(item.arrivalDate)}</span>
             </div>
-            <div class="row-headsign">
-              směr ${item.headsign}
+            <div class="row-delay">
               ${renderDelayBadge(item)}
             </div>
           </div>
@@ -401,7 +304,6 @@ function renderDepartures() {
     .join('');
 }
 
-// Nastavení (Golemio API klíč)
 function openSettings() {
   el.apiKeyInput.value = state.apiKey;
   el.settingsFeedback.textContent = '';
@@ -417,16 +319,15 @@ function saveSettings() {
   state.apiKey = key;
   if (key) {
     localStorage.setItem(STORAGE_KEY_API, key);
-    el.settingsFeedback.textContent = 'Klíč uložen! Načítám živé odjezdy z PID…';
+    el.settingsFeedback.textContent = 'Klíč uložen! Načítám živá zpoždění…';
   } else {
     localStorage.removeItem(STORAGE_KEY_API);
-    el.settingsFeedback.textContent = 'Klíč smazán – přepnuto na záložní jízdní řád.';
+    el.settingsFeedback.textContent = 'Klíč smazán.';
   }
   loadDepartures();
   setTimeout(closeSettings, 700);
 }
 
-// Události
 el.btnToSchool.addEventListener('click', () => {
   state.routeKey = 'toSchool';
   state.manualOverride = true;
@@ -458,16 +359,14 @@ el.clearApiKeyBtn.addEventListener('click', () => {
   saveSettings();
 });
 
-// Registrace Service Workeru pro PWA
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
 
-// Start aplikace
 updateClock();
 loadDepartures();
 detectLocation(false);
-setInterval(updateClock, 1000);
+setInterval(updateClock, 10000);
 setInterval(loadDepartures, REFRESH_INTERVAL_MS);
